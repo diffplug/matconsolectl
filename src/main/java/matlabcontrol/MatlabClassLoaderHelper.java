@@ -48,6 +48,12 @@ import java.net.URLClassLoader;
  * then no action is taken. Otherwise, the system class loader is told about matlabcontrol. When matlabcontrol launches
  * a session of MATLAB this class is called before any other class is loaded, and this class is never used again. As
  * such, if this class is loaded by the {@code CustomURLClassLoader}, it will not be a problem.
+ * <br><br>
+ * Since Java 9 the system class loader is no longer a {@link URLClassLoader} and its class path can neither be
+ * enumerated nor extended at runtime. On such a JVM matlabcontrol has to be placed on MATLAB's static class path by
+ * the caller, by listing it in {@code javaclasspath.txt} in MATLAB's preference directory (see MATLAB's
+ * {@code prefdir} function). This class then detects that it is already reachable from the system class loader and
+ * takes no action.
  * 
  * @since 4.0.0
  * 
@@ -73,10 +79,22 @@ class MatlabClassLoaderHelper {
 	 * @throws MatlabConnectionException 
 	 */
 	private static boolean isOnSystemClassLoader() throws MatlabConnectionException {
+		ClassLoader loader = ClassLoader.getSystemClassLoader();
+
+		//Java 9 and later: the class path cannot be enumerated, so ask the loader for this class instead. The identity
+		//comparison matters, a class of the same name loaded by another loader would not satisfy RMI.
+		if (!(loader instanceof URLClassLoader)) {
+			try {
+				return loader.loadClass(MatlabClassLoaderHelper.class.getName()) == MatlabClassLoaderHelper.class;
+			} catch (ClassNotFoundException e) {
+				return false;
+			}
+		}
+
 		try {
 			URI matlabcontrolLocation = MatlabClassLoaderHelper.class.getProtectionDomain().getCodeSource().getLocation().toURI();
 
-			URLClassLoader systemClassLoader = (URLClassLoader) ClassLoader.getSystemClassLoader();
+			URLClassLoader systemClassLoader = (URLClassLoader) loader;
 			URL[] urls = systemClassLoader.getURLs();
 
 			for (URL url : urls) {
@@ -100,8 +118,20 @@ class MatlabClassLoaderHelper {
 	private static void addToSystemClassLoader() throws MatlabConnectionException {
 		URL matlabcontrolLocation = MatlabClassLoaderHelper.class.getProtectionDomain().getCodeSource().getLocation();
 
+		ClassLoader loader = ClassLoader.getSystemClassLoader();
+
+		//Java 9 and later: nothing can be added at runtime, so report what has to be configured instead
+		if (!(loader instanceof URLClassLoader)) {
+			throw new MatlabConnectionException("matlabcontrol must be on MATLAB's static Java class path when MATLAB "
+					+ "runs on Java 9 or newer, because the system class loader can no longer be extended at runtime. "
+					+ "Add this location to javaclasspath.txt in MATLAB's preference directory (see prefdir): "
+					+ matlabcontrolLocation
+					+ " [Java version: " + System.getProperty("java.version")
+					+ ", system class loader: " + loader.getClass().getName() + "]");
+		}
+
 		try {
-			URLClassLoader systemClassLoader = (URLClassLoader) ClassLoader.getSystemClassLoader();
+			URLClassLoader systemClassLoader = (URLClassLoader) loader;
 			Class<URLClassLoader> classLoaderClass = URLClassLoader.class;
 
 			Method method = classLoaderClass.getDeclaredMethod("addURL", URL.class);
