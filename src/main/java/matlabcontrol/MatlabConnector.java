@@ -17,7 +17,6 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-
 import matlabcontrol.MatlabProxy.MatlabThreadCallable;
 import matlabcontrol.MatlabProxy.MatlabThreadProxy;
 import matlabcontrol.internal.MatlabRMIClassLoaderSpi;
@@ -210,9 +209,17 @@ class MatlabConnector {
 				//Hold on the to receiver
 				_receiverRef.set(receiver);
 
-				//Load a security manager so that remote class loading can occur
+				//Load a security manager so that remote class loading can occur.
+				//Installing one may be refused since Java 18, and is always refused since Java 24 where the
+				//Security Manager was permanently disabled (JEP 486). Remote class loading is served by
+				//MatlabRMIClassLoaderSpi, which does not depend on a security manager being present, so carry
+				//on without one rather than letting the connection thread die.
 				if (System.getSecurityManager() == null) {
-					System.setSecurityManager(new PermissiveSecurityManager());
+					try {
+						System.setSecurityManager(new PermissiveSecurityManager());
+					} catch (UnsupportedOperationException e) {
+						//no security manager can be installed on this JVM, nothing to do
+					}
 				}
 
 				//Tell the RMI class loader of the codebase where the receiver is from, this will allow MATLAB to load
