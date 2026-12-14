@@ -65,17 +65,17 @@ jar.doFirst {
 
 jar.manifest {
 	attributes (
-		'Bundle-Description': "${project.description}",
-		'Bundle-DocURL': "https://${project.git_url}",
-		'Bundle-License': "https://${project.git_url}/blob/v${version}/LICENSE",
-		'Bundle-ManifestVersion': "${osgi_manifest_ver}",
-		'Bundle-SymbolicName': "${project.group}.${project.name}",
-		'Bundle-Vendor': "${project.org}",
-		'Bundle-Version': "${project.version}",
-	    'Export-Package': "matlabcontrol;version=\"${project.version}\",matlabcontrol.demo;version=\"${project.version}\",matlabcontrol.extensions;uses:=matlabcontrol;version=\"${project.version}\",matlabcontrol.internal;version=\"${project.version}\",matlabcontrol.link;uses:=matlabcontrol;version=\"${project.version}\"",
-		'Main-Class': 'matlabcontrol.demo.DemoMain',
-		'Require-Capability': 'osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=1.7))"'
-	)
+			'Bundle-Description': "${project.description}",
+			'Bundle-DocURL': "https://${project.git_url}",
+			'Bundle-License': "https://${project.git_url}/blob/v${version}/LICENSE",
+			'Bundle-ManifestVersion': "${osgi_manifest_ver}",
+			'Bundle-SymbolicName': "${project.group}.${project.name}",
+			'Bundle-Vendor': "${project.org}",
+			'Bundle-Version': "${project.version}",
+			'Export-Package': "matlabcontrol;version=\"${project.version}\",matlabcontrol.demo;version=\"${project.version}\",matlabcontrol.extensions;uses:=matlabcontrol;version=\"${project.version}\",matlabcontrol.internal;version=\"${project.version}\",matlabcontrol.link;uses:=matlabcontrol;version=\"${project.version}\"",
+			'Main-Class': 'matlabcontrol.demo.DemoMain',
+			'Require-Capability': 'osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=1.7))"'
+			)
 }
 
 ////////////
@@ -140,17 +140,17 @@ task sourcesJar(type: Jar) {
 	exclude(JMI_STUB)
 	manifest {
 		attributes (
-		'Bundle-Description': "${project.description}",
-		'Bundle-DocURL': "https://${project.git_url}",
-		'Bundle-License': "https://${project.git_url}/blob/v${version}/LICENSE",
-		'Bundle-ManifestVersion': "${osgi_manifest_ver}",
-		'Bundle-SymbolicName': "${project.group}.${project.name}",
-		'Bundle-Vendor': "${project.org}",
-		'Bundle-Version': "${project.version}",
-	    'Export-Package': "matlabcontrol;version=\"${project.version}\",matlabcontrol.demo;version=\"${project.version}\",matlabcontrol.extensions;uses:=matlabcontrol;version=\"${project.version}\",matlabcontrol.internal;version=\"${project.version}\",matlabcontrol.link;uses:=matlabcontrol;version=\"${project.version}\"",
-		'Main-Class': 'matlabcontrol.demo.DemoMain',
-		'Require-Capability': 'osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=1.7))"'
-		)
+				'Bundle-Description': "${project.description}",
+				'Bundle-DocURL': "https://${project.git_url}",
+				'Bundle-License': "https://${project.git_url}/blob/v${version}/LICENSE",
+				'Bundle-ManifestVersion': "${osgi_manifest_ver}",
+				'Bundle-SymbolicName': "${project.group}.${project.name}",
+				'Bundle-Vendor': "${project.org}",
+				'Bundle-Version': "${project.version}",
+				'Export-Package': "matlabcontrol;version=\"${project.version}\",matlabcontrol.demo;version=\"${project.version}\",matlabcontrol.extensions;uses:=matlabcontrol;version=\"${project.version}\",matlabcontrol.internal;version=\"${project.version}\",matlabcontrol.link;uses:=matlabcontrol;version=\"${project.version}\"",
+				'Main-Class': 'matlabcontrol.demo.DemoMain',
+				'Require-Capability': 'osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=1.7))"'
+				)
 	}
 }
 
@@ -174,7 +174,7 @@ task javadocJar(type: Jar, dependsOn: javadoc) {
 }
 
 artifacts {
-    archives sourcesJar
+	archives sourcesJar
 }
 
 // it all needs to get published and formatted
