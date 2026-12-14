@@ -1,8 +1,6 @@
 plugins {
 	id 'com.diffplug.blowdryer'
 	id 'com.diffplug.spotless-changelog'
-	// for downloading JRE6
-	id "de.undercouch.download" version "5.4.0"
 }
 
 repositories {
@@ -85,44 +83,22 @@ jar.manifest {
 // matlabcontrol requires at least Java 1.6,
 // but older MATLABs run on even older versions
 
-// URL for downloading the JRE6
-// others available here, OS doesn't matter: https://github.com/alexkasko/openjdk-unofficial-builds#openjdk-6-build-30
-def JDK6_URL = 'https://bitbucket.org/alexkasko/openjdk-unofficial-builds/downloads/openjdk-1.6.0-unofficial-b30-windows-i586-image.zip'
-def JDK6_SHA_256 = '8a119a8c9b2ecc48e8457738f57b251e6265b2c0fb232de0ff6fddce0f127045'
-// place where the JRE6 will end up
-def JDK6_DIR = "${buildDir}/jdk"
-def JDK6_DST = "${JDK6_DIR}/jdk.zip"
-def JRE6_HOME = "${buildDir}/jdk/openjdk-1.6.0-unofficial-b30-windows-i586-image/jre"
-
-import de.undercouch.gradle.tasks.download.Download;
-import de.undercouch.gradle.tasks.download.Verify;
-
-task downloadJRE6(type: Download) {
-	src JDK6_URL
-	dest JDK6_DST
-	overwrite false
+// javac's --release flag compiles against the Java 6 API signatures that ship with the
+// JDK (lib/ct.sym), so no external JRE 6 is needed on the bootstrap classpath. This is
+// stricter than a bootstrap classpath: the compiler rejects any API added after Java 6,
+// rather than only emitting older bytecode.
+//
+// --release 6 is supported up to JDK 11 and removed in JDK 12, so the build JDK is
+// pinned below. Gradle locates a matching installation; CI already provisions JDK 11.
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(11)
+	}
 }
 
-task verifyJRE6(dependsOn: downloadJRE6, type: Verify) {
-	src downloadJRE6.dest
-	algorithm 'SHA-256'
-	checksum JDK6_SHA_256
+tasks.withType(JavaCompile).configureEach {
+	options.release = 6
 }
-
-task unzipJRE6(dependsOn: verifyJRE6, type: Copy) {
-	from zipTree(downloadJRE6.dest)
-	into JDK6_DIR
-}
-
-// Best bet is to stay at 1.6
-sourceCompatibility = 1.6
-targetCompatibility = 1.6
-def sep = System.getProperty('path.separator')
-def bootClasspathStr = project.files("${JRE6_HOME}/lib/rt.jar${sep}${JRE6_HOME}/lib/jsse.jar")
-project.tasks.withType(AbstractCompile, { AbstractCompile ac ->
-	ac.options.bootstrapClasspath = bootClasspathStr // options is always there but not defined on AbstractCompile so going to hit it anyway
-	ac.dependsOn(unzipJRE6)
-})
 
 // we'll want the findbugs annotations (they don't have a 3.0.1 version)
 dependencies {
