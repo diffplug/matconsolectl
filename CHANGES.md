@@ -3,6 +3,8 @@
 ## [Unreleased]
 - Fixed connecting to a session of MATLAB running on Java 9 or later. `MatlabClassLoaderHelper` cast the system class loader to a `URLClassLoader` and `MatlabConnector` installed a `SecurityManager`; neither is possible on a modern JVM. On such a JVM matlabcontrol has to be on MATLAB's static class path, since the system class loader can no longer be extended at runtime. This matters from MATLAB R2026b, which no longer ships a JRE and runs on whichever OpenJDK is installed.
 - https://github.com/diffplug/matconsolectl/pull/29
+- Fixed the build. Java 6 bytecode is now produced with `javac --release 6` instead of compiling against an unofficial JRE 6 downloaded at build time, whose URL returns `410 Gone`. The published artifact is unchanged.
+- https://github.com/diffplug/matconsolectl/pull/30
 
 ## [4.6.1] - 2023-07-11
 - Support passing custom MATLAB environment & modify build gradle to OSGIfy(add the MANIFEST headers) the generated jar.
