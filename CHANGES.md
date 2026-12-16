@@ -1,6 +1,8 @@
 # MatConsoleCtl releases
 
 ## [Unreleased]
+- Fixed the build. Java 6 bytecode is now produced with `javac --release 6` instead of compiling against an unofficial JRE 6 downloaded at build time, whose URL returns `410 Gone`. The published artifact is unchanged.
+- https://github.com/diffplug/matconsolectl/pull/30
 
 ## [4.6.1] - 2023-07-11
 - Support passing custom MATLAB environment & modify build gradle to OSGIfy(add the MANIFEST headers) the generated jar.
