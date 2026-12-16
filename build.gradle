@@ -1,6 +1,7 @@
 plugins {
 	id 'com.diffplug.blowdryer'
 	id 'com.diffplug.spotless-changelog'
+	id 'com.vanniktech.maven.publish.base'
 }
 
 repositories {
@@ -9,15 +10,17 @@ repositories {
 
 spotlessChangelog {
 	changelogFile 'CHANGES.md'
+	branch 'release'
+	appendDashSnapshotUnless_dashPrelease = true
+	tagMessage '{{changes}}'
+	runAfterPush "gh release create release/{{version}} --title 'v{{version}}' --notes-from-tag"
 }
-apply from: 干.file('base/changelog.gradle')
+version = spotlessChangelog.versionNext
 
 //////////
 // JAVA //
 //////////
 apply plugin: 'java'
-sourceCompatibility = VER_JAVA
-targetCompatibility = VER_JAVA
 apply from: 干.file('spotless/java.gradle')
 
 dependencies {
@@ -56,25 +59,19 @@ task testMatlabAll(dependsOn: [
 // OSGI //
 //////////
 
-// delete the old manifest to ensure there's no caching or merging going on
-jar.doFirst {
-	project.file('META-INF/MANIFEST.MF').delete()
-}
-
-jar.manifest {
-	attributes (
-			'Bundle-Description': "${project.description}",
-			'Bundle-DocURL': "https://${project.git_url}",
-			'Bundle-License': "https://${project.git_url}/blob/v${version}/LICENSE",
-			'Bundle-ManifestVersion': "${osgi_manifest_ver}",
-			'Bundle-SymbolicName': "${project.group}.${project.name}",
-			'Bundle-Vendor': "${project.org}",
-			'Bundle-Version': "${project.version}",
-			'Export-Package': "matlabcontrol;version=\"${project.version}\",matlabcontrol.demo;version=\"${project.version}\",matlabcontrol.extensions;uses:=matlabcontrol;version=\"${project.version}\",matlabcontrol.internal;version=\"${project.version}\",matlabcontrol.link;uses:=matlabcontrol;version=\"${project.version}\"",
-			'Main-Class': 'matlabcontrol.demo.DemoMain',
-			'Require-Capability': 'osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=1.7))"'
-			)
-}
+def bundleAttributes = [
+	'Bundle-Description': "${project.description}",
+	'Bundle-DocURL': "https://${project.git_url}",
+	'Bundle-License': "https://${project.git_url}/blob/release/${version}/LICENSE",
+	'Bundle-ManifestVersion': "${osgi_manifest_ver}",
+	// Keep the bundle identity shipped in 4.6.1 across the Maven artifact rename.
+	'Bundle-SymbolicName': "${project.group}.matlabcontrol",
+	'Bundle-Vendor': "${project.org}",
+	'Bundle-Version': "${project.version}",
+	'Export-Package': "matlabcontrol;version=\"${project.version}\",matlabcontrol.demo;version=\"${project.version}\",matlabcontrol.extensions;uses:=matlabcontrol;version=\"${project.version}\",matlabcontrol.internal;version=\"${project.version}\",matlabcontrol.link;uses:=matlabcontrol;version=\"${project.version}\"",
+	'Main-Class': 'matlabcontrol.demo.DemoMain',
+	'Require-Capability': 'osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=1.7))"'
+]
 
 ////////////
 // JAVA 6 //
@@ -83,13 +80,7 @@ jar.manifest {
 // matlabcontrol requires at least Java 1.6,
 // but older MATLABs run on even older versions
 
-// javac's --release flag compiles against the Java 6 API signatures that ship with the
-// JDK (lib/ct.sym), so no external JRE 6 is needed on the bootstrap classpath. This is
-// stricter than a bootstrap classpath: the compiler rejects any API added after Java 6,
-// rather than only emitting older bytecode.
-//
-// --release 6 is supported up to JDK 11 and removed in JDK 12, so the build JDK is
-// pinned below. Gradle locates a matching installation; CI already provisions JDK 11.
+// JDK 11 can still compile against the Java 6 API signatures using --release.
 java {
 	toolchain {
 		languageVersion = JavaLanguageVersion.of(11)
@@ -109,50 +100,48 @@ dependencies {
 // the package of the jmi stub (which we're going to leave out of all the jars we make)
 def JMI_STUB = 'com/mathworks/jmi/**'
 
-// make a source jar
-task sourcesJar(type: Jar) {
-	archiveClassifier = 'sources'
-	from sourceSets.main.allJava
-	exclude(JMI_STUB)
-	manifest {
-		attributes (
-				'Bundle-Description': "${project.description}",
-				'Bundle-DocURL': "https://${project.git_url}",
-				'Bundle-License': "https://${project.git_url}/blob/v${version}/LICENSE",
-				'Bundle-ManifestVersion': "${osgi_manifest_ver}",
-				'Bundle-SymbolicName': "${project.group}.${project.name}",
-				'Bundle-Vendor': "${project.org}",
-				'Bundle-Version': "${project.version}",
-				'Export-Package': "matlabcontrol;version=\"${project.version}\",matlabcontrol.demo;version=\"${project.version}\",matlabcontrol.extensions;uses:=matlabcontrol;version=\"${project.version}\",matlabcontrol.internal;version=\"${project.version}\",matlabcontrol.link;uses:=matlabcontrol;version=\"${project.version}\"",
-				'Main-Class': 'matlabcontrol.demo.DemoMain',
-				'Require-Capability': 'osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=1.7))"'
-				)
+// Blowdryer creates the Maven publication, source and Javadoc jars. Its
+// sonatype.gradle still selects a retired signing subkey, so use Central directly.
+apply from: 干.file('base/maven.gradle')
+
+// A Gradle project rename silently changed the published artifact ID in 4.6.1 (#31).
+def mavenPom = tasks.named('generatePomFileForMavenJavaPublication') {
+	doLast {
+		def pom = new XmlSlurper().parse(destination)
+		def coordinates = "${pom.groupId}:${pom.artifactId}".toString()
+		if (coordinates != 'com.diffplug.matsim:matconsolectl') {
+			throw new GradleException("Unexpected Maven coordinates: ${coordinates}")
+		}
+	}
+}
+check.dependsOn mavenPom
+
+jar {
+	dependsOn changelogCheck
+	exclude JMI_STUB
+	manifest.attributes(bundleAttributes)
+}
+sourcesJar {
+	exclude JMI_STUB
+	manifest.attributes(bundleAttributes)
+}
+javadoc {
+	exclude JMI_STUB
+}
+
+if (findProperty('enable_publishing') == 'true') {
+	mavenPublishing {
+		publishToMavenCentral(true, com.vanniktech.maven.publish.DeploymentValidation.PUBLISHED)
+		signAllPublications()
 	}
 }
 
-// Where it's possible to name parameters and methods clearly enough
-// that javadoc is not necessary, why make the code bigger?
-//
-// Thus, no javadoc warnings.
-def makeLink = { url, text -> "<a href=\"${url}\" style=\"text-transform: none;\">${text}</a>" }
-def javadocInfo = '<h2>' + makeLink("https://github.com/${org}/${name}", "${group}:${name}:${version}") +
-		' by ' + makeLink('http://www.diffplug.com', 'DiffPlug') + '</h2>'
-javadoc {
-	options.addStringOption('Xdoclint:none', '-quiet')
-	options.header javadocInfo
-	options.footer javadocInfo
-	options.links('https://docs.oracle.com/javase/6/docs/api/')
+// The Central plugin uploads at build completion. Run changelogPush in a
+// separate invocation after Central confirms publication.
+changelogBump {
+	doFirst {
+		if (project.findProperty('publicationConfirmed') != 'true') {
+			throw new GradleException('Confirm Maven Central publication before updating the changelog.')
+		}
+	}
 }
-
-task javadocJar(type: Jar, dependsOn: javadoc) {
-	archiveClassifier = 'javadoc'
-	from javadoc.destinationDir
-}
-
-artifacts {
-	archives sourcesJar
-}
-
-// it all needs to get published and formatted
-apply from: 干.file('base/maven.gradle')
-apply from: 干.file('base/sonatype.gradle')

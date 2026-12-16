@@ -1,23 +1,39 @@
 # Contributing to MatConsoleCtl
 
-Pull requests are welcome, preferably against `master`.
-
-Every successful Travis CI build on branch `master` is automatically published to [`https://oss.sonatype.org/content/repositories/snapshots`](https://oss.sonatype.org/content/repositories/snapshots/com/diffplug/), and its javadoc are published [here](http://diffplug.github.io/matsessionctl/javadoc/snapshot/).
+Please target pull requests at `main`.
 
 ## Build instructions
 
-It's a bog-standard gradle build.
+Run Gradle with JDK 21 and install JDK 11 alongside it. Gradle uses the JDK 11
+toolchain to compile against the Java 6 APIs for older MATLAB releases.
+Run `./gradlew javaToolchains` to check detection. If necessary, pass
+`-Porg.gradle.java.installations.paths=/path/to/jdk11` to Gradle.
 
-`gradlew eclipse`
-* creates an Eclipse project file for you.
+Run `./gradlew build` for the jars, formatting checks and non-MATLAB tests.
+Use `./gradlew spotlessApply` to fix formatting.
 
-`gradlew build`
-* builds the jar
-* runs FindBugs
-* checks the formatting
-* runs the tests
+## Maven Central releases
 
-If you're getting style warnings, `gradlew spotlessApply` will apply anything necessary to fix formatting. For more info on the formatter, check out [spotless](https://github.com/diffplug/spotless).
+Run `./gradlew changelogPrint -Prelease=true` to check the next version.
+To inspect the unsigned release without uploading it, run
+`./gradlew check assemble -Prelease=true`. The check verifies the generated POM coordinates.
+Check `build/libs/` and `build/publications/mavenJava/pom-default.xml` for
+`com.diffplug.matsim:matconsolectl`. Version 4.6.1 used the artifact
+name `matlabcontrol`. Its OSGi bundle name remains unchanged.
+
+For initial setup, restrict pushes to the `release` branch to maintainers and
+allow the `maven-central` GitHub environment to deploy only from that branch.
+Store the Central Portal token pair as `NEXUS_USER` and `NEXUS_PASS`, the
+ASCII-armored signing subkey as `GPG_KEY`, and its passphrase as `GPG_PASSPHRASE`.
+Use the original values without additional Base64 encoding. The signing subkey
+must match the ID in `.github/workflows/deploy.yml`.
+
+1. Fast-forward `release` to the reviewed commit on `main`.
+2. Run the **deploy** workflow on `release`. It waits for Central to confirm
+   publication before committing the changelog, pushing the tag and creating
+   the GitHub release.
+3. Merge the changelog commit back into `main`. If the workflow stops after
+   upload, check Central before retrying. A published version is immutable.
 
 ## Testing MATLAB stuff
 
