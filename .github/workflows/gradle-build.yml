@@ -1,34 +1,22 @@
-# This workflow uses actions that are not certified by GitHub.
-# They are provided by a third-party and are governed by
-# separate terms of service, privacy policy, and support
-# documentation.
-
-# GitHub recommends pinning actions to a commit SHA.
-# To get a newer version, you will need to update the SHA.
-# You can also reference a tag or branch, but the action may change without warning.
-
 name: ci
+on: [push, pull_request]
 
-on: [push]
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        java: ['11']
-    name: Java ${{ matrix.java }}
     steps:
-      - uses: actions/checkout@v3
-      - name: jdk ${{ matrix.java }}
-        uses: actions/setup-java@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          java-version: ${{ matrix.java }}
-          distribution: 'temurin'
-      - name: git fetch origin main
-        run: git fetch origin main
-      - name: gradle wrapper
-        uses: gradle/wrapper-validation-action@v1
-      - name: gradle caching
-        uses: gradle/gradle-build-action@v2
-      - run: ./gradlew check
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            11
+            21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - run: ./gradlew check assemble

@@ -1,12 +1,15 @@
 # MatConsoleCtl releases
 
 ## [Unreleased]
+- Restored the Maven Central artifact name `com.diffplug.matsim:matconsolectl` used through 4.6.0. If you use 4.6.1, change the artifact ID from `matlabcontrol` to `matconsolectl` when upgrading. The Java packages and OSGi bundle name stay the same. ([#31](https://github.com/diffplug/matconsolectl/issues/31))
+- Excluded the compile-only MathWorks JMI stubs from the published JAR.
 - Fixed connecting to a session of MATLAB running on Java 9 or later. `MatlabClassLoaderHelper` cast the system class loader to a `URLClassLoader` and `MatlabConnector` installed a `SecurityManager`; neither is possible on a modern JVM. On such a JVM matlabcontrol has to be on MATLAB's static class path, since the system class loader can no longer be extended at runtime. This matters from MATLAB R2026b, which no longer ships a JRE and runs on whichever OpenJDK is installed.
 - https://github.com/diffplug/matconsolectl/pull/29
-- Fixed the build. Java 6 bytecode is now produced with `javac --release 6` instead of compiling against an unofficial JRE 6 downloaded at build time, whose URL returns `410 Gone`. The published artifact is unchanged.
+- Fixed the build. Java 6 bytecode is now produced with `javac --release 6` instead of compiling against an unofficial JRE 6 downloaded at build time, whose URL returns `410 Gone`.
 - https://github.com/diffplug/matconsolectl/pull/30
 
 ## [4.6.1] - 2023-07-11
+- **Maven Central:** We accidentally published this version as `com.diffplug.matsim:matlabcontrol:4.6.1`. See [#31](https://github.com/diffplug/matconsolectl/issues/31) for upgrade instructions.
 - Support passing custom MATLAB environment & modify build gradle to OSGIfy(add the MANIFEST headers) the generated jar.
 - https://github.com/diffplug/matconsolectl/pull/27
 
