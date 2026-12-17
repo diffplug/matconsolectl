@@ -1,6 +1,8 @@
 # MatConsoleCtl releases
 
 ## [Unreleased]
+
+## [4.6.2] - 2026-12-17
 - Restored the Maven Central artifact name `com.diffplug.matsim:matconsolectl` used through 4.6.0. If you use 4.6.1, change the artifact ID from `matlabcontrol` to `matconsolectl` when upgrading. The Java packages and OSGi bundle name stay the same. ([#31](https://github.com/diffplug/matconsolectl/issues/31))
 - Excluded the compile-only MathWorks JMI stubs from the published JAR. ([#32](https://github.com/diffplug/matconsolectl/pull/32))
 - Fixed Git authentication in the Maven Central release workflow. ([#33](https://github.com/diffplug/matconsolectl/pull/33))
