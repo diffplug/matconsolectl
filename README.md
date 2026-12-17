@@ -1,86 +1,75 @@
 # <img align="left" src="matconsolectl.png"> MatConsoleCtl: Control MATLAB from Java
 
-<!---freshmark shields
-output = [
-	link(shield('Maven artifact', 'mavenCentral', '{{group}}:{{name}}', 'blue'), 'https://bintray.com/{{org}}/opensource/{{name}}/view'),
-	link(shield('Latest version', 'latest', '{{stable}}', 'blue'), 'https://github.com/{{org}}/{{name}}/releases/latest'),
-	link(shield('Javadoc', 'javadoc', 'OK', 'blue'), 'https://{{org}}.github.io/{{name}}/javadoc/{{stable}}/'),
-	link(shield('License Apache', 'license', 'BSD', 'blue'), 'https://tldrlegal.com/license/bsd-3-clause-license-(revised)'),
-	'',
-	link(shield('Changelog', 'changelog', '{{version}}', 'brightgreen'), 'CHANGES.md'),
-	link(image('Travis CI', 'https://travis-ci.org/{{org}}/{{name}}.svg?branch=master'), 'https://travis-ci.org/{{org}}/{{name}}')
-	].join('\n');
--->
-[![Maven artifact](https://img.shields.io/badge/mavenCentral-com.diffplug.matsim%3Amatconsolectl-blue.svg)](https://bintray.com/diffplug/opensource/matconsolectl/view)
-[![Latest version](https://img.shields.io/badge/latest-4.6.0-blue.svg)](https://github.com/diffplug/matconsolectl/releases/latest)
-[![Javadoc](https://img.shields.io/badge/javadoc-OK-blue.svg)](https://diffplug.github.io/matconsolectl/javadoc/4.6.0/)
-[![License Apache](https://img.shields.io/badge/license-BSD-blue.svg)](https://tldrlegal.com/license/bsd-3-clause-license-(revised))
+[![Maven Central](https://img.shields.io/maven-central/v/com.diffplug.matsim/matconsolectl)](https://central.sonatype.com/artifact/com.diffplug.matsim/matconsolectl)
+[![GitHub release](https://img.shields.io/github/v/release/diffplug/matconsolectl?display_name=release)](https://github.com/diffplug/matconsolectl/releases/latest)
+[![CI](https://github.com/diffplug/matconsolectl/actions/workflows/gradle-build.yml/badge.svg?branch=main)](https://github.com/diffplug/matconsolectl/actions/workflows/gradle-build.yml)
+[![BSD license](https://img.shields.io/badge/license-BSD-blue.svg)](LICENSE)
 
-[![Changelog](https://img.shields.io/badge/changelog-4.7.0--SNAPSHOT-brightgreen.svg)](CHANGES.md)
-[![Travis CI](https://travis-ci.org/diffplug/matconsolectl.svg?branch=master)](https://travis-ci.org/diffplug/matconsolectl)
-<!---freshmark /shields -->
+MatConsoleCtl lets Java applications start MATLAB or connect to an existing session, run commands and functions, and read and write workspace variables.
 
-MatConsoleCtl is a Java API that allows calling MATLAB from Java. You can `eval`, `feval`, as well as `get` and `set` variables. Interaction can be performed from either inside MATLAB or outside MATLAB (both by starting a new MATLAB or by connecting to an existing MATLAB).
+## Install
 
-<!---freshmark javadoc
-output = prefixDelimiterReplace(input, 'https://{{org}}.github.io/{{name}}/javadoc/', '/', stable);
-output = prefixDelimiterReplace(output, "version = '", "';", stable);
-output = prefixDelimiterReplace(output, 'java -jar matconsolectl-', '.jar', stable);
--->
+Add the [4.6.2 release](https://github.com/diffplug/matconsolectl/releases/tag/release/4.6.2) from Maven Central to your Gradle build.
 
-```java
-MatlabProxyFactoryOptions.Builder builder = new MatlabProxyFactoryOptions.Builder();
-// setup the factory
-//    setCopyPasteCallback() connects to an existing MATLAB by copy-pasting a few lines into the command window
-//    setUsePreviouslyControlledSession() starts a new MATLAB or connects to a previously started MATLAB without any user intervention
-
-MatlabProxyFactory factory = new MatlabProxyFactory(builder.build());
-// get the proxy
-MatlabProxy proxy = factory.getProxy();
-// do stuff over the proxy
-proxy.eval("disp('hello world!)")
-proxy.setVariable("a", 5.0);
-Object a = proxy.getVariable("a");
-double actual = ((double[]) result)[0];
-assert(actual == 5.0)
-// disconnect the proxy
-proxy.disconnect();
+```gradle
+dependencies {
+    implementation("com.diffplug.matsim:matconsolectl:4.6.2")
+}
 ```
 
-Javadoc links for [MatlabProxyFactoryOptions.Builder](http://diffplug.github.io/matconsolectl/javadoc/snapshot/matlabcontrol/MatlabProxyFactoryOptions.Builder.html) and [MatlabProxy](http://diffplug.github.io/matconsolectl/javadoc/snapshot/matlabcontrol/MatlabProxy.html).
+**Upgrading from 4.6.1?** Change the artifact ID from `matlabcontrol` back to `matconsolectl`. Keep your `matlabcontrol.*` Java imports. If you use 4.6.0, only the version changes. See [#31](https://github.com/diffplug/matconsolectl/issues/31) and the [changelog](CHANGES.md).
+
+## Example
+
+```java
+// Reuse a previously controlled session if available, or start MATLAB.
+MatlabProxyFactoryOptions options = new MatlabProxyFactoryOptions.Builder()
+        .setUsePreviouslyControlledSession(true)
+        .build();
+MatlabProxyFactory factory = new MatlabProxyFactory(options);
+MatlabProxy proxy = factory.getProxy();
+try {
+    proxy.eval("disp('hello world!')");
+    proxy.setVariable("a", new double[]{5.0});
+    double[] a = (double[]) proxy.getVariable("a");
+    System.out.println(a[0]);
+} finally {
+    proxy.disconnect();
+}
+```
+
+[Download the 4.6.2 Javadoc archive](https://repo.maven.apache.org/maven2/com/diffplug/matsim/matconsolectl/4.6.2/matconsolectl-4.6.2-javadoc.jar) for the complete API, including `MatlabProxyFactoryOptions.Builder` and `MatlabProxy`.
 
 Contributions are welcome, see the [contributing guide](CONTRIBUTING.md) for development info.
 
 ## Demo
 
-MatConsoleCtl includes a demo GUI.  Below is a script you can use to run the demo inside of MATLAB:
+Use Java 8 for the bundled demo GUI. To run it inside MATLAB with Java 8, use this script.
 
 ```matlab
-version = '4.6.0';
+version = '4.6.2';
 tempdir = 'matconsolectl_demo';
 
 % make a directory to copy the jar into
 mkdir(tempdir);
 % download the jar
-URL = ['https://repo1.maven.org/maven2/com/diffplug/matsim/matconsolectl/' version '/matconsolectl-' version '.jar'];
+URL = ['https://repo.maven.apache.org/maven2/com/diffplug/matsim/matconsolectl/' version '/matconsolectl-' version '.jar'];
 filename = [tempdir '/matconsolectl-' version '.jar'];
 websave(filename,URL);
 % add it to the path
-javaaddpath([pwd '\' filename]);
+javaaddpath(fullfile(pwd, filename));
 
 % run it
 matlabcontrol.demo.DemoMain
 ```
 
-You can also run the demo outside of MATLAB by downloading the jar, then running `java -jar matconsolectl-4.6.0.jar` at a console.
+You can also run the demo outside of MATLAB by downloading the [4.6.2 JAR](https://repo.maven.apache.org/maven2/com/diffplug/matsim/matconsolectl/4.6.2/matconsolectl-4.6.2.jar), then running `java -jar matconsolectl-4.6.2.jar` at a console.
 
 ## Compatibility
 
-MatConsoleCtl works on Win/Mac/Linux, MATLAB R2007b through R2016b, and it will continue to work so long as MATLAB maintains the Java MATLAB Interface.\*
+MatConsoleCtl targets Java 6 bytecode and runs on Windows, macOS, and Linux. Earlier releases supported MATLAB R2007b through R2016b.
 
-\* On OS X 10.5, R2009a and earlier, you will need to do some hacking.  matlabcontrol requires Java 6, and Apple only released 64-bit Java 6 for OS X 10.5, while MATLAB only released 32-bit MATLAB for R2009a and earlier.  There are unofficial ways to run 32-bit Java 6 on OS X 10.5.
-
-<!---freshmark /javadoc -->
+**If MATLAB runs on Java 9 or later**, add the absolute path of the MatConsoleCtl JAR to `javaclasspath.txt` in MATLAB's preferences folder (`prefdir`) and restart MATLAB before connecting from Java. See [MATLAB's Java class path documentation](https://www.mathworks.com/help/matlab/ref/javaclasspath.html).
 
 ## Acknowledgements
 
