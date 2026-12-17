@@ -24,8 +24,10 @@ jobs:
             21
       - name: Check release and Git permissions
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./gradlew changelogInternalPushWillRun changelogCheck check assemble -Prelease=true --no-scan
+          # spotless-changelog's JGit client needs the installation token as the HTTPS password.
+          GRGIT_USER: x-access-token
+          GRGIT_PASS: ${{ github.token }}
+        run: ./gradlew changelogInternalPushWillRun changelogCheck check assemble -Prelease=true --no-scan --stacktrace
       - name: Sign and wait for Maven Central publication
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.NEXUS_USER }}
@@ -41,5 +43,8 @@ jobs:
           ./gradlew publishToMavenCentral -Prelease=true -Penable_publishing=true --no-daemon --no-scan
       - name: Commit the changelog, tag and create the GitHub release
         env:
+          GRGIT_USER: x-access-token
+          GRGIT_PASS: ${{ github.token }}
+          # The post-push hook uses the GitHub CLI.
           GH_TOKEN: ${{ github.token }}
-        run: ./gradlew changelogPush -Prelease=true -PpublicationConfirmed=true --no-scan
+        run: ./gradlew changelogPush -Prelease=true -PpublicationConfirmed=true --no-scan --stacktrace
