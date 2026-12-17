@@ -69,7 +69,41 @@ You can also run the demo outside of MATLAB by downloading the [4.6.2 JAR](https
 
 MatConsoleCtl targets Java 6 bytecode and runs on Windows, macOS, and Linux. Earlier releases supported MATLAB R2007b through R2016b.
 
-**If MATLAB runs on Java 9 or later**, add the absolute path of the MatConsoleCtl JAR to `javaclasspath.txt` in MATLAB's preferences folder (`prefdir`) and restart MATLAB before connecting from Java. See [MATLAB's Java class path documentation](https://www.mathworks.com/help/matlab/ref/javaclasspath.html).
+**If MATLAB runs on Java 9 or later**, MatConsoleCtl must be on MATLAB's *static* Java class path. The system class
+loader can no longer be extended at runtime, so this has to be in place before MATLAB starts. It matters from MATLAB
+R2026b, which ships no JRE of its own and runs on whichever OpenJDK is installed.
+
+When MatConsoleCtl launches MATLAB for you, ask it to configure that itself:
+
+```java
+MatlabProxyFactoryOptions options = new MatlabProxyFactoryOptions.Builder()
+		.setConfigureStaticClassPath(true)
+		.build();
+```
+
+MATLAB then starts with default preferences rather than yours, which is why it is off by default. Passing your own
+`MATLAB_PREFDIR` to `setMatlabEnvironment` takes precedence.
+
+To do the same by hand (on 4.6.2, which reports the situation but leaves the remedy to you, or to keep control
+of the preference directory), write the absolute path of the MatConsoleCtl JAR into a `javaclasspath.txt` of
+your own and point the MATLAB you are launching at the directory holding it:
+
+```java
+Map<String, String> environment = new HashMap<String, String>();
+environment.put("MATLAB_PREFDIR", preferenceDirectory.getAbsolutePath());
+
+MatlabProxyFactoryOptions options = new MatlabProxyFactoryOptions.Builder()
+		.setMatlabEnvironment(environment)
+		.build();
+```
+
+MATLAB reads `javaclasspath.txt` from that directory as it starts, so the entry has to be absolute and has to exist;
+MATLAB ignores entries that are neither, without reporting it.
+
+When you connect to a session of MATLAB that is already running, MatConsoleCtl cannot do this for you: add the
+absolute path of the MatConsoleCtl JAR to `javaclasspath.txt` in MATLAB's preferences folder (`prefdir`) and restart
+MATLAB before connecting. See
+[MATLAB's Java class path documentation](https://www.mathworks.com/help/matlab/ref/javaclasspath.html).
 
 ## Acknowledgements
 

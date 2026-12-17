@@ -7,10 +7,9 @@ package matlabcontrol;
 
 import java.io.File;
 import java.io.Writer;
-import java.util.concurrent.atomic.AtomicLong;
-
-import matlabcontrol.MatlabProxyFactory.CopyPasteCallback;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
+import matlabcontrol.MatlabProxyFactory.CopyPasteCallback;
 
 /**
  * Options that configure how a factory operates. Use a {@link Builder} to create an instance of this class.
@@ -33,6 +32,7 @@ public class MatlabProxyFactoryOptions {
 	private final Integer _jdbPort;
 	private final String _licenseFile;
 	private final boolean _useSingleCompThread;
+	private final boolean _configureStaticClassPath;
 	private final int _port;
 	private final Writer _outputWriter;
 	private final Writer _errorWriter;
@@ -50,6 +50,7 @@ public class MatlabProxyFactoryOptions {
 		_jdbPort = options._jdbPort;
 		_licenseFile = options._licenseFile;
 		_useSingleCompThread = options._useSingleCompThread;
+		_configureStaticClassPath = options._configureStaticClassPath;
 		_port = options._port;
 		_outputWriter = options._outputWriter;
 		_errorWriter = options._errorWriter;
@@ -94,6 +95,10 @@ public class MatlabProxyFactoryOptions {
 
 	String getLicenseFile() {
 		return _licenseFile;
+	}
+
+	boolean getConfigureStaticClassPath() {
+		return _configureStaticClassPath;
 	}
 
 	boolean getUseSingleComputationalThread() {
@@ -146,6 +151,7 @@ public class MatlabProxyFactoryOptions {
 		private volatile Integer _jdbPort = null;
 		private volatile String _licenseFile = null;
 		private volatile boolean _useSingleCompThread = false;
+		private volatile boolean _configureStaticClassPath = false;
 		private volatile int _port = 2100;
 		private volatile Writer _outputWriter = null;
 		private volatile Writer _errorWriter = null;
@@ -373,6 +379,36 @@ public class MatlabProxyFactoryOptions {
 			}
 
 			_proxyTimeout.set(timeout);
+
+			return this;
+		}
+
+		/**
+		 * Sets whether matlabcontrol configures MATLAB's static Java class path when launching MATLAB. By default it
+		 * does not.
+		 * <p>
+		 * matlabcontrol has to be reachable from the system class loader of the MATLAB it connects to. Up to Java 8
+		 * it arranges that itself once MATLAB is running. From Java 9 the system class loader can no longer be
+		 * extended at runtime, so matlabcontrol has to be on MATLAB's <em>static</em> class path, which can only be
+		 * set up before MATLAB starts. This matters from MATLAB R2026b, which ships no JRE of its own and runs on
+		 * whichever OpenJDK is installed.
+		 * <p>
+		 * When enabled, a throwaway preference directory containing a {@code javaclasspath.txt} is written and MATLAB
+		 * is pointed at it with the {@code MATLAB_PREFDIR} environment variable. That directory is created inside the
+		 * temporary directory and removed when this JVM exits, as far as MATLAB has released it: MATLAB rewrites its
+		 * preference directory while shutting down, so a session that outlives this JVM can leave one behind. MATLAB
+		 * then starts with default preferences rather than those of the user running it, which is why this is not done
+		 * unless asked for. An explicit {@code MATLAB_PREFDIR} passed to {@link #setMatlabEnvironment(Map)} takes
+		 * precedence and is left untouched, so a preference directory that already lists matlabcontrol keeps working.
+		 * <p>
+		 * This has no effect when connecting to a session of MATLAB that is already running. There matlabcontrol is
+		 * loaded into a JVM it did not start, so the class path has to be configured by whoever starts MATLAB.
+		 *
+		 * @param configureStaticClassPath whether to put matlabcontrol on MATLAB's static Java class path
+		 * @return this builder
+		 */
+		public final Builder setConfigureStaticClassPath(boolean configureStaticClassPath) {
+			_configureStaticClassPath = configureStaticClassPath;
 
 			return this;
 		}

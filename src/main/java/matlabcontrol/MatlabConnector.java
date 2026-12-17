@@ -252,8 +252,8 @@ class MatlabConnector {
 
 	/**
 	 * Modifies MATLAB's dynamic class path. Retrieves the current dynamic class path, removes all of the entries
-	 * from the previously connected JVM, adds the new ones, and if the classpath is now different, sets a new dynamic
-	 * classpath.
+	 * from the previously connected JVM, adds the new ones that are not already on the static class path, and if the
+	 * classpath is now different, sets a new dynamic classpath.
 	 */
 	private static class ModifyCodebaseCallable implements MatlabThreadCallable<Void> {
 		private final String[] _toRemove;
@@ -269,11 +269,16 @@ class MatlabConnector {
 			//Current dynamic class path
 			String[] curr = (String[]) proxy.returningFeval("javaclasspath", 1, "-dynamic")[0];
 
+			//Entries on the static class path are already reachable from the system class loader. MATLAB refuses to
+			//put them on the dynamic class path as well and warns about every one of them, so they are left out.
+			String[] staticClassPath = (String[]) proxy.returningFeval("javaclasspath", 1, "-static")[0];
+
 			//Build new dynamic class path
 			List<String> newDynamic = new ArrayList<String>();
 			newDynamic.addAll(Arrays.asList(curr));
 			newDynamic.removeAll(Arrays.asList(_toRemove));
 			newDynamic.addAll(Arrays.asList(_toAdd));
+			newDynamic.removeAll(Arrays.asList(staticClassPath));
 
 			//If the class path is different, set it
 			if (!newDynamic.equals(Arrays.asList(curr))) {
