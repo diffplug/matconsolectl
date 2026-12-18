@@ -5,6 +5,7 @@
  */
 package matlabcontrol;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -19,13 +20,12 @@ import java.rmi.registry.Registry;
 import java.rmi.server.UnicastRemoteObject;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.Map;
-
 import matlabcontrol.MatlabProxy.Identifier;
 import matlabcontrol.MatlabProxyFactory.Request;
 import matlabcontrol.MatlabProxyFactory.RequestCallback;
@@ -39,6 +39,11 @@ import matlabcontrol.MatlabProxyFactory.RequestCallback;
  * @author <a href="mailto:nonother@gmail.com">Joshua Kaplan</a>
  */
 class RemoteMatlabProxyFactory implements ProxyFactory {
+	/**
+	 * Environment variable MATLAB reads its preference directory, and with it {@code javaclasspath.txt}, from.
+	 */
+	private static final String MATLAB_PREFDIR = "MATLAB_PREFDIR";
+
 	/**
 	 * The options that configure this instance of the factory.
 	 */
@@ -129,7 +134,7 @@ class RemoteMatlabProxyFactory implements ProxyFactory {
 		try {
 			if (_options.getCopyPasteCallback() != null) {
 				// send the copy-paste code to the user, and then begin the request
-				_options.getCopyPasteCallback().copyPaste(getRunArg(receiver));
+				_options.getCopyPasteCallback().copyPaste(getRunArg(receiver, false));
 				request = new RemoteRequest(proxyID, null, receiver, maintainer);
 			}
 			//If allowed to connect to a previously controlled session and a connection could be made
@@ -262,17 +267,30 @@ class RemoteMatlabProxyFactory implements ProxyFactory {
 			processArguments.add("-singleCompThread");
 		}
 
-		//Argument to follow this will be the code to run on startup
-		processArguments.add("-r");
-		processArguments.add(getRunArg(receiver));
-
-		//Create process
-		ProcessBuilder builder = new ProcessBuilder(processArguments);
+		//Create process. The startup code depends on the class path decision below, so the arguments are
+		//handed to the builder once they are complete.
+		ProcessBuilder builder = new ProcessBuilder();
 		builder.directory(_options.getStartingDirectory());
 		Map<String, String> env = builder.environment();
 		if (_options.getMatlabEnvironment() != null && !_options.getMatlabEnvironment().isEmpty()) {
 			env.putAll(_options.getMatlabEnvironment());
 		}
+
+		//Java 9 and later cannot extend the system class loader once MATLAB is running, so matlabcontrol has to be
+		//on the static class path before it starts. An explicitly configured preference directory wins, since it may
+		//already list matlabcontrol.
+		boolean onStaticClassPath = false;
+		if (_options.getConfigureStaticClassPath() && !env.containsKey(MATLAB_PREFDIR)) {
+			File preferenceDirectory = MatlabStaticClassPath.createPreferenceDirectory(Configuration.getSupportCodeLocation());
+			env.put(MATLAB_PREFDIR, preferenceDirectory.getAbsolutePath());
+			onStaticClassPath = true;
+		}
+
+		//Argument to follow this will be the code to run on startup
+		processArguments.add("-r");
+		processArguments.add(getRunArg(receiver, onStaticClassPath));
+
+		builder.command(processArguments);
 
 		try {
 			Process process = builder.start();
@@ -298,16 +316,30 @@ class RemoteMatlabProxyFactory implements ProxyFactory {
 
 	/**
 	 * Returns a chunk of MATLAB code which will cause MATLAB to connect with us.
-	 * - Adds matlabcontrol to MATLAB's dynamic class path
+	 * - Adds matlabcontrol to MATLAB's dynamic class path, unless it is already on the static class path
 	 * - Adds matlabcontrol to Java's system class loader's class path (to work with RMI properly)
-	 * - Removes matlabcontrol from MATLAB's dynamic class path
+	 * - Removes matlabcontrol from MATLAB's dynamic class path again
 	 * - Tells matlabcontrol running in MATLAB to establish the connection to this JVM
+	 * 
+	 * @param receiver
+	 * @param onStaticClassPath whether matlabcontrol has been placed on MATLAB's static class path
+	 * @return
+	 * @throws MatlabConnectionException
 	 */
-	private String getRunArg(RemoteRequestReceiver receiver) throws MatlabConnectionException {
-		String codeLocation = Configuration.getSupportCodeLocation();
-		String runArg = "javaaddpath '" + codeLocation + "'; " +
+	private String getRunArg(RemoteRequestReceiver receiver, boolean onStaticClassPath)
+			throws MatlabConnectionException {
+		//MATLAB warns about adding a class path entry it already knows and about removing one that was never added,
+		//so the dynamic class path is left alone when matlabcontrol is already on the static one
+		String addToDynamicClassPath = "";
+		String removeFromDynamicClassPath = "";
+		if (!onStaticClassPath) {
+			String codeLocation = Configuration.getSupportCodeLocation();
+			addToDynamicClassPath = "javaaddpath '" + codeLocation + "'; ";
+			removeFromDynamicClassPath = "javarmpath '" + codeLocation + "'; ";
+		}
+		String runArg = addToDynamicClassPath +
 				MatlabClassLoaderHelper.class.getName() + ".configureClassLoading(); " +
-				"javarmpath '" + codeLocation + "'; " +
+				removeFromDynamicClassPath +
 				MatlabConnector.class.getName() + ".connectFromMatlab('" + receiver.getReceiverID() + "', " +
 				_options.getPort() + ");";
 		return runArg;

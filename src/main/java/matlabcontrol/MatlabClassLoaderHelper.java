@@ -124,7 +124,9 @@ class MatlabClassLoaderHelper {
 		if (!(loader instanceof URLClassLoader)) {
 			throw new MatlabConnectionException("matlabcontrol must be on MATLAB's static Java class path when MATLAB "
 					+ "runs on Java 9 or newer, because the system class loader can no longer be extended at runtime. "
-					+ "Add this location to javaclasspath.txt in MATLAB's preference directory (see prefdir): "
+					+ "When matlabcontrol launches MATLAB itself, call setConfigureStaticClassPath(true) on "
+					+ "MatlabProxyFactoryOptions.Builder and it will set this up. Otherwise add this location to "
+					+ "javaclasspath.txt in MATLAB's preference directory (see prefdir): "
 					+ matlabcontrolLocation
 					+ " [Java version: " + System.getProperty("java.version")
 					+ ", system class loader: " + loader.getClass().getName() + "]");

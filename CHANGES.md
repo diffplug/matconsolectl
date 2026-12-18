@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Added
+- `setConfigureStaticClassPath(boolean)` on `MatlabProxyFactoryOptions.Builder`. When MatConsoleCtl launches
+  MATLAB itself, it can now put itself on MATLAB's static Java class path, which is what MATLAB running on Java 9
+  or later requires, and therefore what MATLAB R2026b requires. 4.6.2 reported that situation and left the remedy
+  to the caller; this carries it out. Off by default, because it means MATLAB starts with default preferences
+  rather than the user's. ([#34](https://github.com/diffplug/matconsolectl/pull/34))
+
+### Fixed
+- Launching MATLAB no longer adds MatConsoleCtl to the dynamic Java class path when it is already on the static
+  one. MATLAB refuses the duplicate entry and warns about it, three times per launch. ([#34](https://github.com/diffplug/matconsolectl/pull/34))
+
 ## [4.6.2] - 2026-12-17
 - Restored the Maven Central artifact name `com.diffplug.matsim:matconsolectl` used through 4.6.0. If you use 4.6.1, change the artifact ID from `matlabcontrol` to `matconsolectl` when upgrading. The Java packages and OSGi bundle name stay the same. ([#31](https://github.com/diffplug/matconsolectl/issues/31))
 - Excluded the compile-only MathWorks JMI stubs from the published JAR. ([#32](https://github.com/diffplug/matconsolectl/pull/32))
