@@ -19,13 +19,13 @@ import java.rmi.registry.Registry;
 import java.rmi.server.UnicastRemoteObject;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Timer;
 import java.util.TimerTask;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.Map;
-
 import matlabcontrol.MatlabProxy.Identifier;
 import matlabcontrol.MatlabProxyFactory.Request;
 import matlabcontrol.MatlabProxyFactory.RequestCallback;
@@ -285,13 +285,15 @@ class RemoteMatlabProxyFactory implements ProxyFactory {
 
 			return process;
 		} catch (IOException e) {
-			//Generate a detailed exception to help in debugging a common cause of this issue
+			//Generate a detailed exception to help in debugging a common cause of this issue.
+			//Only the names of the environment variables are reported: MATLAB inherits the environment of the
+			//calling process, which routinely holds access tokens and passwords, and this message is logged.
 			String errorMsg = "Could not launch MATLAB. This is likely caused by MATLAB not being in a known " +
 					"location or on a known path. MATLAB's location can be explicitly provided by using " +
 					MatlabProxyFactoryOptions.Builder.class.getCanonicalName() + "'s setMatlabLocation(...) method.\n" +
 					"OS: " + Configuration.getOperatingSystem() + "\n" +
 					"Command: " + builder.command() + "\n" +
-					"Environment: " + builder.environment();
+					"Environment variable names: " + new TreeSet<String>(env.keySet());
 			throw new MatlabConnectionException(errorMsg, e);
 		}
 	}
