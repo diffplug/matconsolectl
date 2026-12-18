@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+- The exception thrown when MATLAB cannot be launched no longer reports the values of the environment
+  variables, only their names. MATLAB inherits the environment of the calling process, which routinely holds
+  access tokens and passwords, and this message tends to end up in a log. ([#35](https://github.com/diffplug/matconsolectl/pull/35))
+
 ## [4.6.2] - 2026-12-17
 - Restored the Maven Central artifact name `com.diffplug.matsim:matconsolectl` used through 4.6.0. If you use 4.6.1, change the artifact ID from `matlabcontrol` to `matconsolectl` when upgrading. The Java packages and OSGi bundle name stay the same. ([#31](https://github.com/diffplug/matconsolectl/issues/31))
 - Excluded the compile-only MathWorks JMI stubs from the published JAR. ([#32](https://github.com/diffplug/matconsolectl/pull/32))
